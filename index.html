@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>2012 Fusion Hybrid — Health Scan</title>
+<meta name="description" content="A full OBD-II + hybrid-battery health report for a 2012 Ford Fusion Hybrid, captured and analyzed end-to-end by an AI.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔋</text></svg>">
+<style>
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; }
+  img { max-width: 100%; }
+</style>
+</head>
+<body>
+<style>
+  :root {
+    /* Light theme = a clean printed service sheet (default) */
+    --bg: #e7ebf0;
+    --surface: #ffffff;
+    --surface-2: #f3f6f9;
+    --line: #d3dbe4;
+    --line-soft: #e4e9ef;
+    --ink: #101620;
+    --ink-dim: #495563;
+    --ink-mute: #78859a;
+    --accent: #0a63c8;
+    --accent-soft: rgba(10, 99, 200, 0.12);
+    --good: #1f9a37;
+    --watch: #b0730f;
+    --bad: #cf3a2c;
+    --grid: rgba(16, 22, 32, 0.08);
+    --dot: rgba(10, 99, 200, 0.30);
+    --shadow: 0 1px 2px rgba(16, 22, 32, 0.06), 0 8px 28px rgba(16, 22, 32, 0.07);
+    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #080b10;
+      --surface: #121722;
+      --surface-2: #19202d;
+      --line: #262f40;
+      --line-soft: #1c2432;
+      --ink: #e9eef5;
+      --ink-dim: #9ba7b8;
+      --ink-mute: #616d7e;
+      --accent: #55a8ff;
+      --accent-soft: rgba(85, 168, 255, 0.14);
+      --good: #45c25b;
+      --watch: #e0a52e;
+      --bad: #f2584d;
+      --grid: rgba(233, 238, 245, 0.07);
+      --dot: rgba(85, 168, 255, 0.34);
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 40px rgba(0, 0, 0, 0.45);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #080b10;
+    --surface: #121722;
+    --surface-2: #19202d;
+    --line: #262f40;
+    --line-soft: #1c2432;
+    --ink: #e9eef5;
+    --ink-dim: #9ba7b8;
+    --ink-mute: #616d7e;
+    --accent: #55a8ff;
+    --accent-soft: rgba(85, 168, 255, 0.14);
+    --good: #45c25b;
+    --watch: #e0a52e;
+    --bad: #f2584d;
+    --grid: rgba(233, 238, 245, 0.07);
+    --dot: rgba(85, 168, 255, 0.34);
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 40px rgba(0, 0, 0, 0.45);
+  }
+  :root[data-theme="light"] {
+    --bg: #e7ebf0;
+    --surface: #ffffff;
+    --surface-2: #f3f6f9;
+    --line: #d3dbe4;
+    --line-soft: #e4e9ef;
+    --ink: #101620;
+    --ink-dim: #495563;
+    --ink-mute: #78859a;
+    --accent: #0a63c8;
+    --accent-soft: rgba(10, 99, 200, 0.12);
+    --good: #1f9a37;
+    --watch: #b0730f;
+    --bad: #cf3a2c;
+    --grid: rgba(16, 22, 32, 0.08);
+    --dot: rgba(10, 99, 200, 0.30);
+    --shadow: 0 1px 2px rgba(16, 22, 32, 0.06), 0 8px 28px rgba(16, 22, 32, 0.07);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  .wrap {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: clamp(20px, 4vw, 56px) clamp(16px, 4vw, 40px) 80px;
+  }
+
+  /* ---- typographic system ---- */
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .eyebrow::before {
+    content: "";
+    width: 22px; height: 1px;
+    background: var(--accent);
+    opacity: 0.7;
+  }
+  h1 {
+    font-size: clamp(30px, 6vw, 52px);
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+    font-weight: 800;
+    margin: 0 0 18px;
+    text-wrap: balance;
+  }
+  h2 {
+    font-size: clamp(20px, 3.4vw, 27px);
+    letter-spacing: -0.02em;
+    font-weight: 750;
+    margin: 0 0 6px;
+    text-wrap: balance;
+  }
+  h3 { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 6px; }
+  p { margin: 0 0 14px; color: var(--ink-dim); max-width: 68ch; }
+  strong { color: var(--ink); font-weight: 650; }
+  .lede { font-size: clamp(16px, 2.2vw, 18.5px); color: var(--ink-dim); }
+  .mono { font-family: var(--font-mono); }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* ---- identity header ---- */
+  header { border-bottom: 1px solid var(--line); padding-bottom: 26px; margin-bottom: 34px; }
+  .idline {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--ink-mute);
+    display: flex; flex-wrap: wrap; gap: 6px 18px;
+    letter-spacing: 0.02em;
+  }
+  .idline b { color: var(--ink-dim); font-weight: 500; }
+
+  /* ---- verdict banner ---- */
+  .verdict {
+    display: flex; align-items: center; gap: 18px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--good);
+    border-radius: 12px;
+    padding: 20px 22px;
+    box-shadow: var(--shadow);
+    margin-bottom: 22px;
+  }
+  .verdict .badge {
+    font-family: var(--font-mono);
+    font-size: 12px; font-weight: 700; letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--good);
+    border: 1px solid var(--good);
+    border-radius: 999px;
+    padding: 6px 13px;
+    white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .verdict .badge::before {
+    content: ""; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--good); box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 22%, transparent);
+  }
+  .verdict p { margin: 0; color: var(--ink); font-size: 15.5px; }
+
+  /* ---- stat cluster ---- */
+  .cluster {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    margin-bottom: 40px;
+  }
+  .stat {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 15px 16px 14px;
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+  .stat .k {
+    font-family: var(--font-mono);
+    font-size: 10.5px; letter-spacing: 0.09em; text-transform: uppercase;
+    color: var(--ink-mute);
+    display: flex; align-items: center; gap: 7px;
+    margin-bottom: 9px;
+  }
+  .stat .v { font-size: 27px; font-weight: 750; letter-spacing: -0.02em; line-height: 1; }
+  .stat .v small { font-size: 13px; font-weight: 600; color: var(--ink-mute); letter-spacing: 0; }
+  .stat .sub { font-family: var(--font-mono); font-size: 11px; color: var(--ink-mute); margin-top: 6px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex: none; }
+  .dot.good { background: var(--good); }
+  .dot.watch { background: var(--watch); }
+  .v.good { color: var(--good); }
+  .v.watch { color: var(--watch); }
+
+  /* ---- sections ---- */
+  section { margin-bottom: 48px; }
+  .sec-head { margin-bottom: 20px; }
+  .sec-head .eyebrow { margin-bottom: 10px; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: clamp(18px, 3vw, 26px);
+    box-shadow: var(--shadow);
+  }
+  .card + .card { margin-top: 16px; }
+
+  /* ---- chart ---- */
+  .chart-figure { margin: 0; }
+  .chart-title {
+    font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--ink-dim); margin-bottom: 2px;
+  }
+  .chart-cap { font-size: 13.5px; color: var(--ink-mute); margin: 0 0 16px; font-family: var(--font-mono); }
+  .chartbox { position: relative; width: 100%; }
+  svg.chart { width: 100%; height: auto; display: block; overflow: visible; }
+  .grid-line { stroke: var(--grid); stroke-width: 1; }
+  .axis-line { stroke: var(--line); stroke-width: 1; }
+  .axis-label { fill: var(--ink-mute); font-family: var(--font-mono); font-size: 10.5px; }
+  .axis-title { fill: var(--ink-dim); font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; }
+  .dot-mark { fill: var(--dot); }
+  .trend { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+  .trend-node { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+  .thresh { stroke: var(--watch); stroke-width: 1.3; stroke-dasharray: 5 4; }
+  .thresh-fill { fill: var(--watch); opacity: 0.07; }
+  .zero { stroke: var(--ink-mute); stroke-width: 1; stroke-dasharray: 2 3; opacity: 0.6; }
+  .area { fill: var(--accent-soft); }
+  .line { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+  .cursor { stroke: var(--ink-mute); stroke-width: 1; opacity: 0.5; }
+  .cursor-dot { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+  .tip {
+    position: absolute; pointer-events: none; opacity: 0; transition: opacity .12s;
+    background: var(--ink); color: var(--bg);
+    font-family: var(--font-mono); font-size: 11.5px;
+    padding: 6px 9px; border-radius: 7px; white-space: nowrap;
+    transform: translate(-50%, -130%); z-index: 5;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+  }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px 20px; margin-top: 14px; font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-dim); }
+  .legend span { display: inline-flex; align-items: center; gap: 7px; }
+  .swatch { width: 15px; height: 3px; border-radius: 2px; display: inline-block; }
+  .swatch.dot-s { width: 9px; height: 9px; border-radius: 50%; }
+
+  /* ---- data table ---- */
+  .tablebox { overflow-x: auto; margin-top: 4px; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 13px; min-width: 460px; }
+  th, td { text-align: right; padding: 10px 12px; border-bottom: 1px solid var(--line-soft); font-variant-numeric: tabular-nums; }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { color: var(--ink-mute); font-weight: 600; font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; border-bottom: 1px solid var(--line); }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:last-child td { color: var(--ink); font-weight: 600; }
+  td .up { color: var(--watch); }
+
+  /* ---- readout rows (mode 06 / wot) ---- */
+  .rows { display: flex; flex-direction: column; gap: 2px; }
+  .readout {
+    display: grid; grid-template-columns: 1fr auto auto; gap: 14px; align-items: baseline;
+    padding: 11px 2px; border-bottom: 1px solid var(--line-soft);
+  }
+  .readout:last-child { border-bottom: none; }
+  .readout .rk { color: var(--ink); font-size: 14.5px; }
+  .readout .rk small { display: block; color: var(--ink-mute); font-family: var(--font-mono); font-size: 11px; margin-top: 2px; }
+  .readout .rv { font-family: var(--font-mono); font-size: 14px; color: var(--ink-dim); font-variant-numeric: tabular-nums; text-align: right; }
+  .readout .rs { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; text-align: right; }
+  .pass { color: var(--good); }
+  .rs .pass::before { content: "\2713  "; }
+
+  .bars { display: flex; flex-direction: column; gap: 14px; margin-top: 4px; }
+  .bar-row .bl { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 12.5px; margin-bottom: 6px; color: var(--ink-dim); }
+  .bar-row .bl b { color: var(--good); }
+  .track { height: 9px; border-radius: 5px; background: var(--surface-2); border: 1px solid var(--line-soft); overflow: hidden; position: relative; }
+  .fill { height: 100%; border-radius: 5px; background: linear-gradient(90deg, var(--good), color-mix(in srgb, var(--good) 60%, var(--accent))); }
+  .track .limit { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--bad); opacity: 0.8; }
+
+  .callout {
+    border-left: 3px solid var(--accent);
+    background: var(--accent-soft);
+    border-radius: 0 10px 10px 0;
+    padding: 16px 18px;
+    margin: 18px 0 0;
+  }
+  .callout p { margin: 0; color: var(--ink); font-size: 14.5px; }
+  .callout .lab { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); display: block; margin-bottom: 6px; }
+
+  /* ---- how it was done ---- */
+  .steps { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin-top: 4px; }
+  .step { background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: 11px; padding: 16px 17px; }
+  .step .n { font-family: var(--font-mono); font-size: 11px; color: var(--accent); letter-spacing: 0.08em; margin-bottom: 9px; }
+  .step h3 { margin-bottom: 5px; }
+  .step p { font-size: 13.5px; margin: 0; }
+
+  footer { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 22px; }
+  footer p { font-size: 12.5px; color: var(--ink-mute); font-family: var(--font-mono); line-height: 1.7; max-width: none; }
+
+  @media (max-width: 560px) {
+    .verdict { flex-direction: column; align-items: flex-start; gap: 12px; }
+    .readout { grid-template-columns: 1fr auto; }
+    .readout .rs { grid-column: 2; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+<div class="wrap">
+  <header>
+    <p class="eyebrow">OBD-II Telemetry Report</p>
+    <h1>2012 Fusion Hybrid &mdash; Full Health Scan</h1>
+    <p class="lede">A pre-purchase scan, an hour on the highway, and a city drive to exercise electric mode &mdash; with the high-voltage battery interrogated module-to-module, the way a dealer tool does it.</p>
+    <div class="idline" style="margin-top:18px">
+      <span><b>VIN</b> 3FADP0&middot;&middot;&middot;&middot;&middot;&middot;&middot;&middot;819</span>
+      <span><b>DRIVETRAIN</b> 2.5L Atkinson I4 + electric</span>
+      <span><b>PROTOCOL</b> ISO 15765-4 CAN</span>
+      <span><b>HISTORY</b> former municipal fleet</span>
+      <span><b>DATE</b> Jul 2026</span>
+    </div>
+  </header>
+
+  <div class="verdict">
+    <span class="badge">Healthy Hybrid</span>
+    <p>No fault codes anywhere, a balanced and actively-cycling high-voltage battery, healthy electric-drive operation, clean fuel metering, and a rock-solid 12V system &mdash; a genuinely strong bill of health for a 14-year-old hybrid.</p>
+  </div>
+
+  <div class="cluster">
+    <div class="stat">
+      <div class="k"><span class="dot good"></span>Trouble Codes</div>
+      <div class="v good num">0</div>
+      <div class="sub">engine + hybrid modules</div>
+    </div>
+    <div class="stat">
+      <div class="k"><span class="dot good"></span>HV Battery Faults</div>
+      <div class="v good">None</div>
+      <div class="sub">battery module queried directly</div>
+    </div>
+    <div class="stat">
+      <div class="k"><span class="dot good"></span>Battery Balance</div>
+      <div class="v good num">0.65<small>%</small></div>
+      <div class="sub">section-voltage spread (tight)</div>
+    </div>
+    <div class="stat">
+      <div class="k"><span class="dot good"></span>Electric Driving</div>
+      <div class="v good num">53<small>%</small></div>
+      <div class="sub">of city miles engine-off</div>
+    </div>
+    <div class="stat">
+      <div class="k"><span class="dot good"></span>Fuel Trim</div>
+      <div class="v good num">+2.8<small>%</small></div>
+      <div class="sub">long-term, bank 1</div>
+    </div>
+    <div class="stat">
+      <div class="k"><span class="dot good"></span>12V System</div>
+      <div class="v good num">12.6&ndash;14.0<small>V</small></div>
+      <div class="sub">steady, no sag</div>
+    </div>
+  </div>
+
+  <section>
+    <div class="sec-head">
+      <p class="eyebrow">The Evaluation</p>
+      <h2>Four passes, not one glance at the codes</h2>
+      <p>A check-engine light being off says very little on a hybrid. This car got a driveway scan, a <strong>direct interrogation of the battery module</strong> (the part a basic code reader can't reach), an hour of highway driving, and a city stop-and-go drive to make it lean on electric power. It also turned out to be a former <strong>City of Bellevue fleet vehicle</strong> &mdash; typically meticulously maintained.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <p class="eyebrow">The Hybrid Battery</p>
+      <h2>The expensive part &mdash; and it's healthy</h2>
+      <p>&ldquo;No codes&rdquo; from a generic scan does <em>not</em> clear the high-voltage battery. That lives in the Battery Energy Control Module, which has to be queried on its own. It actively monitors for the costly faults &mdash; including <span class="mono">P0A80</span>, &ldquo;replace battery pack&rdquo; &mdash; and <strong>none are set.</strong></p>
+    </div>
+    <div class="card">
+      <figure class="chart-figure">
+        <div class="chart-title">Battery Charge During the City Drive</div>
+        <p class="chart-cap">rising on regen &amp; coasting, falling under acceleration &mdash; a pack doing real work</p>
+        <div class="chartbox" id="socBox">
+          <svg class="chart" id="soc" viewBox="0 0 720 240" role="img" aria-label="High-voltage battery state of charge rising and falling repeatedly through the city drive, showing the pack actively charging and discharging"></svg>
+          <div class="tip" id="socTip"></div>
+        </div>
+      </figure>
+      <div class="callout">
+        <span class="lab">What it means</span>
+        <p>A healthy pack <strong>cycles</strong> &mdash; it stores energy when you brake and coast, and delivers it when you accelerate. That constant rise and fall is the signature of a battery with real, usable capacity. A dead or degraded pack shows a pinched, stuck range instead. And through all of it, the pack's internal sections stayed balanced to within <strong>0.65%</strong> of each other &mdash; the single best indicator that no cell is dying.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <p class="eyebrow">Electric Operation</p>
+      <h2>Half of city driving on electric</h2>
+      <p>Why this test matters: a known software issue on these cars (and a worn-out pack) both show up the same way &mdash; the gas engine runs almost all the time because the car can't lean on the battery. This Fusion does the opposite.</p>
+    </div>
+    <div class="card">
+      <div class="bl" style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:12.5px;margin-bottom:8px;color:var(--ink-dim)">
+        <span>City driving, engine-off vs. engine-on</span>
+      </div>
+      <div class="track" style="height:26px;display:flex">
+        <div style="width:53%;height:100%;background:var(--good);display:flex;align-items:center;padding-left:12px;font-family:var(--font-mono);font-size:12px;color:#fff;font-weight:600">53% electric</div>
+        <div style="flex:1;height:100%;display:flex;align-items:center;padding-left:12px;font-family:var(--font-mono);font-size:12px;color:var(--ink-dim)">47% engine</div>
+      </div>
+      <p style="font-family:var(--font-mono);font-size:12px;color:var(--ink-mute);margin:14px 0 0">measured over moving time only &middot; avg 24 mph, up to 43 mph</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <p class="eyebrow">The Engine</p>
+      <h2>Metering fuel cleanly</h2>
+    </div>
+    <div class="card">
+      <div class="rows">
+        <div class="readout">
+          <div class="rk">Long-term fuel trim<small>bank 1 &mdash; it's an inline-4, so the only bank</small></div>
+          <div class="rv">+2.8%</div>
+          <div class="rs"><span class="pass">excellent</span></div>
+        </div>
+        <div class="readout">
+          <div class="rk">Short-term fuel trim<small>not fighting anything moment-to-moment</small></div>
+          <div class="rv">+0.8%</div>
+          <div class="rs"><span class="pass">flat</span></div>
+        </div>
+        <div class="readout">
+          <div class="rk">Trouble codes after an hour of driving<small>re-checked post-highway-drive</small></div>
+          <div class="rv">0</div>
+          <div class="rs"><span class="pass">clean</span></div>
+        </div>
+      </div>
+      <div class="callout">
+        <span class="lab">Read</span>
+        <p>Trims this low and tight mean the fuel and air systems are healthy &mdash; no vacuum leak, no fuel-delivery weakness, nothing the computer is straining to correct. Cleaner, in fact, than the reference reading from a well-running V8 truck we scanned the same week.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <p class="eyebrow">12V System</p>
+      <h2>The usual troublemaker &mdash; solid here</h2>
+      <p>The weak 12-volt auxiliary battery is <em>the</em> signature nuisance failure on these Fusion Hybrids: when it sags, it throws a spray of misleading dash warnings and no-starts. Across both an hour highway run and a city drive, the 12V bus held a steady <strong>12.6&ndash;14.0V</strong> with no sag. Not flagging it as a worry &mdash; just the one component worth keeping an eye on over time on any car of this age.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <p class="eyebrow">How This Was Done</p>
+      <h2>A $30 adapter, a homemade tool, and an AI</h2>
+      <p>No dealer scan tool and no Windows software. The diagnostic program, the choice of tests, the live logging on the road, and this analysis were all built and run by an AI assistant (Claude) working from a laptop terminal.</p>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="n">01 &middot; Hardware</div>
+        <h3>OBDLink EX</h3>
+        <p>An off-the-shelf USB adapter in the diagnostic port &mdash; the same physical link a shop tool uses.</p>
+      </div>
+      <div class="step">
+        <div class="n">02 &middot; Software</div>
+        <h3>A tool it wrote itself</h3>
+        <p>A Python program built from scratch to speak OBD-II <em>and</em> to query the hybrid battery module directly using its manufacturer protocol.</p>
+      </div>
+      <div class="step">
+        <div class="n">03 &middot; Collection</div>
+        <h3>Logged live, on the road</h3>
+        <p>Recorded the highway and city drives &mdash; engine data <em>and</em> battery charge, section voltages, and temperatures &mdash; sampled continuously.</p>
+      </div>
+      <div class="step">
+        <div class="n">04 &middot; Analysis</div>
+        <h3>Read like a diagnostician</h3>
+        <p>Judged the battery by whether it cycles and stays balanced, screened electric-drive operation, and confirmed clean fuel metering under load.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>Scope &amp; honesty: a read-only scan of generic OBD-II data plus a direct, module-level query of the hybrid battery. The battery's internal values are reported on the module's own raw scale (the exact engineering units aren't publicly documented), so its health is judged from the <em>shape</em> of the data &mdash; balance between sections, and active charge/discharge cycling &mdash; not from absolute numbers. A snapshot like this does not measure total remaining battery capacity, and it is not a substitute for a hands-on inspection. Values are as reported by the vehicle's own control modules. Generated by Claude from live scans of the vehicle.</p>
+  </footer>
+</div>
+
+<script>
+  const SOC = [[0.0,23658],[0.11,23957],[0.23,24258],[0.34,24538],[0.45,24830],[0.56,25094],[0.67,25042],[0.78,24989],[0.89,24935],[1.0,24881],[1.11,24825],[1.22,24772],[1.33,24719],[1.44,24666],[1.55,24614],[1.66,24561],[1.77,24473],[1.88,24301],[1.98,24209],[2.1,23926],[2.21,23577],[2.31,23419],[2.42,23001],[2.53,22783],[2.64,22821],[2.75,22853],[2.87,22848],[2.98,23097],[3.09,23478],[3.2,23714],[3.31,24017],[3.42,24584],[3.53,25168],[3.64,25933],[3.75,26607],[3.85,26646],[3.97,26590],[4.08,26538],[4.18,26432],[4.29,26099],[4.41,26013],[4.51,26011],[4.62,26138],[4.73,26281],[4.84,26483],[4.95,27134],[5.06,27787],[5.17,27738],[5.28,27676],[5.39,27448],[5.5,27373],[5.61,27493],[5.72,28191],[5.83,28817],[5.95,28758],[6.05,28745],[6.17,28612],[6.28,28612],[6.39,28662],[6.5,28415],[6.6,28079],[6.72,27890],[6.83,27855],[6.94,27773],[7.05,28067],[7.16,27954],[7.27,27843],[7.38,27793],[7.49,27741],[7.59,27993],[7.7,27827],[7.82,27788],[7.93,27795],[8.04,27598],[8.15,27396],[8.26,27395],[8.37,27275],[8.47,27128],[8.59,27097],[8.7,27047],[8.8,26901],[8.92,27486],[9.03,27219],[9.13,27095],[9.24,27032],[9.36,27003],[9.46,26755],[9.57,26794],[9.69,26568],[9.8,26324],[9.91,26284],[10.02,26119],[10.13,26009],[10.24,26025],[10.35,25986],[10.47,25916],[10.58,25944],[10.68,25693],[10.8,25582],[10.91,25503],[11.01,25519],[11.12,25532],[11.23,25733],[11.34,25528],[11.45,25461],[11.56,25668],[11.67,25553],[11.78,25377],[11.89,25312],[12.0,25305],[12.12,25303],[12.22,25308],[12.34,25093]];
+
+  const NS = "http://www.w3.org/2000/svg";
+  function el(name, attrs) { const e = document.createElementNS(NS, name); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; }
+
+  (function() {
+    const svg = document.getElementById("soc");
+    const tip = document.getElementById("socTip");
+    const W = 720, H = 240, P = { l: 30, r: 16, t: 16, b: 34 };
+    const data = SOC;
+    const xMax = data[data.length - 1][0];
+    const ys = data.map(d => d[1]);
+    let yMin = Math.min(...ys), yMax = Math.max(...ys);
+    const pad = (yMax - yMin) * 0.18; yMin -= pad; yMax += pad;
+    const sx = v => P.l + (v / xMax) * (W - P.l - P.r);
+    const sy = v => P.t + (1 - (v - yMin) / (yMax - yMin)) * (H - P.t - P.b);
+
+    for (let i = 0; i <= 4; i++) {
+      const yy = P.t + i / 4 * (H - P.t - P.b);
+      svg.appendChild(el("line", { class: "grid-line", x1: P.l, x2: W - P.r, y1: yy, y2: yy }));
+    }
+    [0, 3, 6, 9, 12].forEach(v => {
+      const t = el("text", { class: "axis-label", x: sx(v), y: H - 12, "text-anchor": "middle" }); t.textContent = v; svg.appendChild(t);
+    });
+    const at = el("text", { class: "axis-title", x: sx(xMax / 2), y: H - 0, "text-anchor": "middle" }); at.textContent = "minutes into drive"; svg.appendChild(at);
+    const yl = el("text", { class: "axis-title", x: P.l - 6, y: P.t + 4, "text-anchor": "start" }); yl.textContent = "↑ fuller"; svg.appendChild(yl);
+
+    let dLine = "", dArea = "";
+    data.forEach((p, i) => { dLine += (i ? "L" : "M") + sx(p[0]) + " " + sy(p[1]); });
+    dArea = dLine + "L" + sx(data[data.length - 1][0]) + " " + sy(yMin) + "L" + sx(data[0][0]) + " " + sy(yMin) + "Z";
+    svg.appendChild(el("path", { class: "area", d: dArea }));
+    svg.appendChild(el("path", { class: "line", d: dLine }));
+
+    const cursor = el("line", { class: "cursor", y1: P.t, y2: H - P.b, x1: -99, x2: -99 });
+    const cdot = el("circle", { class: "cursor-dot", r: 4.5, cx: -99, cy: -99 });
+    cursor.style.opacity = 0; cdot.style.opacity = 0;
+    svg.appendChild(cursor); svg.appendChild(cdot);
+    const hit = el("rect", { x: P.l, y: P.t, width: W - P.l - P.r, height: H - P.t - P.b, fill: "transparent", style: "cursor:crosshair" });
+    svg.appendChild(hit);
+    hit.addEventListener("pointermove", e => {
+      const r = svg.getBoundingClientRect(); const px = (e.clientX - r.left) / r.width * W;
+      const xv = (px - P.l) / (W - P.l - P.r) * xMax;
+      let best = data[0], bd = 1e9; data.forEach(p => { const d = Math.abs(p[0] - xv); if (d < bd) { bd = d; best = p; } });
+      const X = sx(best[0]), Y = sy(best[1]);
+      cursor.setAttribute("x1", X); cursor.setAttribute("x2", X); cdot.setAttribute("cx", X); cdot.setAttribute("cy", Y);
+      cursor.style.opacity = 1; cdot.style.opacity = 1;
+      tip.style.opacity = 1; tip.style.left = (X / W * r.width) + "px"; tip.style.top = (Y / H * r.height) + "px";
+      tip.textContent = "charge cycling  @  " + best[0].toFixed(1) + " min";
+    });
+    hit.addEventListener("pointerleave", () => { cursor.style.opacity = 0; cdot.style.opacity = 0; tip.style.opacity = 0; });
+  })();
+</script>
+</body>
+</html>
